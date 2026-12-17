@@ -83,18 +83,14 @@ html[data-theme="dark"] .theme-toggle .tt-sun{display:block}
 html[data-theme="dark"] .theme-toggle .tt-moon{display:none}
 .music-toggle.playing{background:var(--red);border-color:var(--red);color:#fff}
 .music-toggle.playing:hover{background:var(--red-deep);color:#fff}
-.music-toggle .mt-bars{display:none;align-items:flex-end;gap:2.5px;height:16px}
-.music-toggle .mt-bars i{width:3.5px;height:16px;border-radius:2px;background:currentColor;
-  transform:scaleY(.3);transform-origin:50% 100%}
-.music-toggle.playing .mt-bars{display:inline-flex}
-/* Sóng nhạc dùng chung cho nút Nhạc, panel và hero Tổng quan. JS vẽ mọi
-   cột trong cùng một vòng requestAnimationFrame và tự nội suy độ cao nên
-   không dùng CSS animation/transition cho transform (hai cơ chế chồng
-   nhau làm cột giật và nhảy không đều). */
-[data-eq] i{transform:scaleY(.16);transform-origin:50% 100%;opacity:.45;
-  transition:opacity .25s ease;will-change:transform}
-html.music-playing [data-eq] i{opacity:1}
-html.music-started:not(.music-playing) [data-eq] i{opacity:.34;filter:saturate(.45)}
+.music-toggle .mt-wave{display:none;width:38px;height:18px;flex:0 0 auto}
+.music-toggle.playing .mt-wave{display:block}
+/* Sóng nhạc dải lụa vẽ bằng canvas, dùng chung cho nút Nhạc, panel, dòng
+   bài đang phát và hero Tổng quan: 3 lớp sóng cong chồng nhau, gradient
+   vàng sang đỏ, không khung/nền/viền. JS vẽ mọi canvas trong cùng một
+   vòng requestAnimationFrame từ cùng một trạng thái năng lượng + pha nên
+   các nơi lượn cùng nhịp; không dùng CSS animation cho hiệu ứng này. */
+canvas[data-wave]{pointer-events:none}
 @media(min-width:1024px){
   .top-controls{left:28px;bottom:28px;width:calc(var(--nav-w) - 56px);flex-direction:column}
   .theme-toggle,.music-toggle{width:100%}
@@ -123,7 +119,6 @@ html.music-started:not(.music-playing) [data-eq] i{opacity:.34;filter:saturate(.
   .confetti{display:none}
   .progress i{transition:none}
   .music-panel{animation:none}
-  html.music-playing [data-eq] i{animation:none;transform:scaleY(.55)}
 }
 .music-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
   flex:0 0 auto;padding:2px 6px 2px 16px;border-bottom:1px solid var(--line)}
@@ -138,9 +133,7 @@ html.music-started:not(.music-playing) [data-eq] i{opacity:.34;filter:saturate(.
   background:linear-gradient(128deg,var(--tint-red),var(--tint-gold) 78%);
   border-bottom:1px solid var(--line)}
 .music-now-top{display:flex;align-items:center;gap:13px;min-width:0}
-.music-eq{display:inline-flex;align-items:flex-end;gap:3px;height:34px;flex:0 0 auto}
-.music-eq i{width:4px;height:34px;border-radius:3px;
-  background:linear-gradient(180deg,var(--gold2),var(--red))}
+.music-wave{display:block;width:104px;height:46px;flex:0 0 auto}
 .music-now-copy{min-width:0;flex:1}
 .music-state{display:block;font-size:.74rem;font-weight:800;letter-spacing:.1em;
   text-transform:uppercase;color:var(--gold-ink);line-height:1.35}
@@ -197,10 +190,8 @@ html.music-started:not(.music-playing) [data-eq] i{opacity:.34;filter:saturate(.
 .music-track.active .music-track-num{background:var(--red);border-color:var(--red);color:#fff}
 .music-track-title{min-width:0;font-weight:700;font-size:.95rem;line-height:1.4}
 .music-track.active .music-track-title{font-weight:800}
-.music-track-eq{display:none;align-items:flex-end;gap:2.5px;height:18px}
-.music-track-eq i{width:3.5px;height:18px;border-radius:2px;
-  background:linear-gradient(180deg,var(--gold2),var(--red))}
-.music-track.active .music-track-eq{display:inline-flex}
+.music-track-wave{display:none;width:46px;height:20px;flex:0 0 auto}
+.music-track.active .music-track-wave{display:block}
 .music-track-time{font-size:.82rem;font-weight:700;color:var(--ink2);
   font-variant-numeric:tabular-nums}
 .music-track.active .music-track-time{color:var(--red-text)}
@@ -251,7 +242,7 @@ html[data-theme="dark"] .nav-emblem{border-color:var(--tint-gold-line)}
 /* ===== Hero khổ lớn: tranh trọn khung 16/9, chữ trên khoảng trống trái;
    dải số liệu là hàng riêng ngay dưới hero. Ảnh sáng/tối chồng nhau, mờ chuyển ===== */
 .hero{position:relative;overflow:hidden;width:100%;margin:36px 0 0;aspect-ratio:16/9;
-  max-height:700px;min-height:520px;display:flex;align-items:center;
+  max-height:720px;min-height:560px;display:flex;align-items:center;
   border-radius:12px;background:var(--hero-bg)}
 .hero-media{position:absolute;inset:0}
 .hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
@@ -275,18 +266,15 @@ html[data-theme="dark"] .hero-img-light{opacity:0}
 /* Sóng nhạc nhảy ngay trong hero Tổng quan, kèm tên bài đang phát.
    Không khung/nền/viền/bóng: đặt trực tiếp trên nền tranh để hòa vào hero,
    chữ đọc nhờ lớp mờ trái của hero + bóng chữ rất nhẹ theo màu nền hero. */
-.hero-music{display:flex;align-items:center;gap:15px;width:min(520px,100%);
-  min-height:60px;margin-top:27px;padding:6px 0;text-align:left;
+.hero-music{display:flex;flex-wrap:wrap;align-items:center;column-gap:15px;row-gap:2px;
+  width:min(540px,100%);margin-top:16px;padding:4px 0;text-align:left;
   border:0;border-radius:0;color:var(--hero-ink);
   background:transparent;box-shadow:none;
   -webkit-backdrop-filter:none;backdrop-filter:none;
   transition:color .25s}
 .hero-music:hover .hero-music-title{color:var(--hero-accent)}
 .hero-music:hover .hero-music-action{background:var(--red-deep)}
-.hero-music-eq{display:inline-flex;align-items:flex-end;gap:3px;height:38px;flex:0 0 auto;
-  filter:drop-shadow(0 1px 6px rgba(var(--hero-fade),.8))}
-.hero-music-eq i{width:4px;height:38px;border-radius:3px;
-  background:linear-gradient(180deg,var(--gold2),var(--red))}
+.hero-wave{display:block;flex:1 1 100%;width:100%;height:54px}
 .hero-music-copy{min-width:0;flex:1}
 .hero-music-state{display:block;font-size:.72rem;font-weight:800;letter-spacing:.1em;
   text-transform:uppercase;color:var(--gold-ink);line-height:1.35;
@@ -1132,7 +1120,7 @@ footer .credit{margin:0;font-size:.8rem;color:var(--ink2);letter-spacing:.05em}
   .nav-emblem{width:58px}
   .nav-title{font-size:.95rem}
   .top-controls{left:20px;width:calc(var(--nav-w) - 40px)}
-  .hero{min-height:520px}
+  .hero{min-height:600px}
   .hero-copy{width:58%;padding:40px 0 40px 40px}
   .hero h1{font-size:clamp(2.2rem,4vw,3rem)}
   .hero .sub{max-width:470px;font-size:.97rem;line-height:1.78}
@@ -1164,7 +1152,7 @@ footer .credit{margin:0;font-size:.8rem;color:var(--ink2);letter-spacing:.05em}
   .nav-tab span{max-width:100%;white-space:nowrap;overflow:hidden}
   .nav-tab.active{color:var(--red-text)}
   .nav-tab.active::after{left:24%;right:24%;bottom:0;height:2px}
-  .hero{margin-top:6px;min-height:500px}
+  .hero{margin-top:6px;min-height:580px}
   .hero-copy{width:61%;padding:38px 0 38px 38px}
   .hero h1{font-size:clamp(2rem,5.2vw,2.9rem)}
   .hero .sub{max-width:440px;font-size:.96rem;line-height:1.76}
@@ -1390,7 +1378,7 @@ footer .credit{margin:0;font-size:.8rem;color:var(--ink2);letter-spacing:.05em}
     font-size:.9rem;box-shadow:none}
   .music-toggle .mt-icon{width:19px;height:19px}
   .music-toggle.playing .mt-icon{display:none}
-  .music-toggle.playing .mt-bars{display:inline-flex}
+  .music-toggle.playing .mt-wave{display:block}
   .theme-toggle{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;
     box-shadow:none}
   .theme-toggle .tt-label{display:none}
@@ -1638,17 +1626,14 @@ footer .credit{margin:0;font-size:.8rem;color:var(--ink2);letter-spacing:.05em}
     bottom:calc(var(--tabbar-h) + var(--safe-b) + 10px);
     max-height:calc(100dvh - var(--tabbar-h) - var(--safe-b) - var(--appbar-h) - var(--safe-t) - 20px)}
   .music-now{padding:14px 15px 11px}
-  .music-eq{height:30px}
-  .music-eq i{height:30px;width:3.5px}
+  .music-wave{width:86px;height:40px}
   .music-now-title{font-size:1.08rem}
   .music-controls{padding:9px 14px 11px}
   .music-list{max-height:none;padding:0 6px 8px}
   .music-track{min-height:52px;padding:7px 8px;gap:9px}
-  .hero-music{width:100%;min-height:60px;margin-top:20px;padding:6px 0;gap:12px;
+  .hero-music{width:100%;margin-top:14px;padding:4px 0;column-gap:12px;
     border:0;border-radius:0;background:transparent;box-shadow:none}
-  .hero-music-eq{height:34px;gap:2.5px}
-  .hero-music-eq i{width:3.5px;height:34px}
-  .hero-music-eq i:nth-child(n+11){display:none}
+  .hero-wave{height:48px}
   .hero-music-state{font-size:.68rem;letter-spacing:.08em;white-space:nowrap}
   .hero-music-title{font-size:1rem}
   .hero-music-action{width:40px;height:40px}
@@ -1707,7 +1692,7 @@ footer .credit{margin:0;font-size:.8rem;color:var(--ink2);letter-spacing:.05em}
   <button class="music-toggle" id="music-toggle" type="button" aria-expanded="false" aria-controls="music-panel" aria-label="Mở trình phát nhạc" title="Nhạc">
     <svg class="mt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18.5V5l10-2v13.5"/><circle cx="6.5" cy="18.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>
     <span>Nhạc</span>
-    <span class="mt-bars" data-eq aria-hidden="true"><i></i><i></i><i></i></span>
+    <canvas class="mt-wave" data-wave="light" aria-hidden="true"></canvas>
   </button>
   <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" aria-label="Chuyển sang giao diện tối" title="Chuyển giao diện sáng / tối">
     <svg class="tt-icon tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>
@@ -1728,7 +1713,7 @@ footer .credit{margin:0;font-size:.8rem;color:var(--ink2);letter-spacing:.05em}
   </div>
   <div class="music-now" aria-live="polite">
     <div class="music-now-top">
-      <span class="music-eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <canvas class="music-wave" data-wave aria-hidden="true"></canvas>
       <span class="music-now-copy">
         <span class="music-state" id="music-state">Sẵn sàng phát · Bài 1/8</span>
         <strong class="music-now-title" id="music-now-title">Hành Khúc Ngày Và Đêm (Drill)</strong>
@@ -1758,14 +1743,14 @@ footer .credit{margin:0;font-size:.8rem;color:var(--ink2);letter-spacing:.05em}
   </div>
   <div class="music-list-head"><span>Danh sách phát</span><span>8 bài</span></div>
   <ol class="music-list" id="music-list">
-    <li><button class="music-track active" type="button" data-track="0" aria-current="true" aria-label="Phát Hành Khúc Ngày Và Đêm (Drill)"><span class="music-track-num">1</span><span class="music-track-title">Hành Khúc Ngày Và Đêm (Drill)</span><span class="music-track-eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="music-track-time">2:29</span></button></li>
-    <li><button class="music-track" type="button" data-track="1" aria-label="Phát Cô Gái Mở Đường (Drill)"><span class="music-track-num">2</span><span class="music-track-title">Cô Gái Mở Đường (Drill)</span><span class="music-track-eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="music-track-time">3:17</span></button></li>
-    <li><button class="music-track" type="button" data-track="2" aria-label="Phát Nối Vòng Tay Lớn (Jerk Drill)"><span class="music-track-num">3</span><span class="music-track-title">Nối Vòng Tay Lớn (Jerk Drill)</span><span class="music-track-eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="music-track-time">2:50</span></button></li>
-    <li><button class="music-track" type="button" data-track="3" aria-label="Phát Em Là Cô Giáo (Drill)"><span class="music-track-num">4</span><span class="music-track-title">Em Là Cô Giáo (Drill)</span><span class="music-track-eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="music-track-time">2:33</span></button></li>
-    <li><button class="music-track" type="button" data-track="4" aria-label="Phát Rừng Xanh Vang Tiếng Ta Lư (Drill)"><span class="music-track-num">5</span><span class="music-track-title">Rừng Xanh Vang Tiếng Ta Lư (Drill)</span><span class="music-track-eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="music-track-time">2:28</span></button></li>
-    <li><button class="music-track" type="button" data-track="5" aria-label="Phát Bác Đang Cùng Chúng Cháu Hành Quân (Drill)"><span class="music-track-num">6</span><span class="music-track-title">Bác Đang Cùng Chúng Cháu Hành Quân (Drill)</span><span class="music-track-eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="music-track-time">2:36</span></button></li>
-    <li><button class="music-track" type="button" data-track="6" aria-label="Phát Hát Mãi Khúc Quân Hành (Remix)"><span class="music-track-num">7</span><span class="music-track-title">Hát Mãi Khúc Quân Hành (Remix)</span><span class="music-track-eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="music-track-time">4:18</span></button></li>
-    <li><button class="music-track" type="button" data-track="7" aria-label="Phát Trường Sơn Đông – Trường Sơn Tây (Drill)"><span class="music-track-num">8</span><span class="music-track-title">Trường Sơn Đông – Trường Sơn Tây (Drill)</span><span class="music-track-eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="music-track-time">3:04</span></button></li>
+    <li><button class="music-track active" type="button" data-track="0" aria-current="true" aria-label="Phát Hành Khúc Ngày Và Đêm (Drill)"><span class="music-track-num">1</span><span class="music-track-title">Hành Khúc Ngày Và Đêm (Drill)</span><canvas class="music-track-wave" data-wave aria-hidden="true"></canvas><span class="music-track-time">2:29</span></button></li>
+    <li><button class="music-track" type="button" data-track="1" aria-label="Phát Cô Gái Mở Đường (Drill)"><span class="music-track-num">2</span><span class="music-track-title">Cô Gái Mở Đường (Drill)</span><canvas class="music-track-wave" data-wave aria-hidden="true"></canvas><span class="music-track-time">3:17</span></button></li>
+    <li><button class="music-track" type="button" data-track="2" aria-label="Phát Nối Vòng Tay Lớn (Jerk Drill)"><span class="music-track-num">3</span><span class="music-track-title">Nối Vòng Tay Lớn (Jerk Drill)</span><canvas class="music-track-wave" data-wave aria-hidden="true"></canvas><span class="music-track-time">2:50</span></button></li>
+    <li><button class="music-track" type="button" data-track="3" aria-label="Phát Em Là Cô Giáo (Drill)"><span class="music-track-num">4</span><span class="music-track-title">Em Là Cô Giáo (Drill)</span><canvas class="music-track-wave" data-wave aria-hidden="true"></canvas><span class="music-track-time">2:33</span></button></li>
+    <li><button class="music-track" type="button" data-track="4" aria-label="Phát Rừng Xanh Vang Tiếng Ta Lư (Drill)"><span class="music-track-num">5</span><span class="music-track-title">Rừng Xanh Vang Tiếng Ta Lư (Drill)</span><canvas class="music-track-wave" data-wave aria-hidden="true"></canvas><span class="music-track-time">2:28</span></button></li>
+    <li><button class="music-track" type="button" data-track="5" aria-label="Phát Bác Đang Cùng Chúng Cháu Hành Quân (Drill)"><span class="music-track-num">6</span><span class="music-track-title">Bác Đang Cùng Chúng Cháu Hành Quân (Drill)</span><canvas class="music-track-wave" data-wave aria-hidden="true"></canvas><span class="music-track-time">2:36</span></button></li>
+    <li><button class="music-track" type="button" data-track="6" aria-label="Phát Hát Mãi Khúc Quân Hành (Remix)"><span class="music-track-num">7</span><span class="music-track-title">Hát Mãi Khúc Quân Hành (Remix)</span><canvas class="music-track-wave" data-wave aria-hidden="true"></canvas><span class="music-track-time">4:18</span></button></li>
+    <li><button class="music-track" type="button" data-track="7" aria-label="Phát Trường Sơn Đông – Trường Sơn Tây (Drill)"><span class="music-track-num">8</span><span class="music-track-title">Trường Sơn Đông – Trường Sơn Tây (Drill)</span><canvas class="music-track-wave" data-wave aria-hidden="true"></canvas><span class="music-track-time">3:04</span></button></li>
   </ol>
 </div>
 <!-- Nguồn nhạc là file rời trong thư mục music/ nằm cạnh file HTML này
@@ -1827,7 +1812,7 @@ footer .credit{margin:0;font-size:.8rem;color:var(--ink2);letter-spacing:.05em}
           luyện 466 câu trắc nghiệm cơ bản và đào sâu logic chuyển hướng chiến lược với 60 câu suy luận nâng cao.</p>
         <button class="hero-music" id="hero-music" type="button" aria-controls="music-panel" aria-expanded="false"
           aria-label="Phát nhạc: Hành Khúc Ngày Và Đêm (Drill)">
-          <span class="hero-music-eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <canvas class="hero-wave" data-wave aria-hidden="true"></canvas>
           <span class="hero-music-copy">
             <span class="hero-music-state" id="hero-music-state">Nhạc cách mạng · 8 bài</span>
             <strong class="hero-music-title" id="hero-music-title">Hành Khúc Ngày Và Đêm (Drill)</strong>
@@ -3711,9 +3696,10 @@ renderAdvQuizSetup();
    mới tải trước bài tiếp theo để chuyển bài mượt.
    Bấm "Nhạc" mở panel và phát ngay bài đang chọn; thu gọn panel nhạc vẫn
    phát tiếp. Panel và audio nằm ngoài các mục nội dung nên không mất trạng
-   thái khi chuyển mục. Sóng nhạc ở hero Tổng quan, panel và nút Nhạc nhảy
-   theo tần số thật qua WebAudio analyser; nếu trình duyệt không hỗ trợ
-   thì dùng animation đồng bộ trạng thái phát. Hết bài tự chuyển bài sau,
+   thái khi chuyển mục. Hiệu ứng sóng dải lụa ở hero Tổng quan, panel,
+   nút Nhạc và dòng bài đang phát lượn theo năng lượng nhạc thật qua
+   WebAudio analyser; nếu trình duyệt không hỗ trợ thì dùng biên độ mô
+   phỏng mượt đồng bộ trạng thái phát. Hết bài tự chuyển bài sau,
    hết danh sách quay lại bài đầu. */
 (function(){
   var TRACKS=[
@@ -3770,7 +3756,7 @@ renderAdvQuizSetup();
   function trackSrc(i){return srcPrefix+TRACKS[i].src;}
   var lastOpener=btn;
   var audioCtx=null,analyser=null,freqData=null,analyserFailed=false,rafId=0;
-  var eqGroups=Array.prototype.slice.call(document.querySelectorAll("[data-eq]"));
+  var waveCanvases=Array.prototype.slice.call(document.querySelectorAll("canvas[data-wave]"));
   var reducedMotion=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   function fmt(sec){
@@ -3782,74 +3768,136 @@ renderAdvQuizSetup();
     return isFinite(audio.duration)&&audio.duration>0?audio.duration:TRACKS[current].duration;
   }
   function isPlaying(){return !audio.paused&&!audio.ended;}
-  /* Sóng nhạc mượt và đều mắt: phổ tần được gom thành 24 dải theo thang
-     log (45Hz-11kHz), mỗi dải lấy năng lượng trung bình RMS của cả dải
-     thay vì đỉnh của một bin, bù nhẹ cho dải cao vốn yếu hơn, nén mềm
-     trần để cột không dính đỉnh, rồi làm mượt cả theo chiều ngang (cột
-     kề nhau) lẫn theo thời gian (nội suy mũ: lên nhanh vừa, xuống chậm
-     hơn). Mọi nhóm cột (hero, panel, nút Nhạc) lấy mẫu từ cùng 24 dải
-     này trong cùng một vòng requestAnimationFrame nên nhảy cùng nhịp.
-     Tạm dừng thì đích về 0 và cột hạ dần đều về mức nghỉ. */
-  var EQ_REST=.16,EQ_MAX=.96,EQ_BANDS=24;
-  var bandLevels=[],bandTargets=[],barItems=[],lastFrameTime=0;
-  for(var bi=0;bi<EQ_BANDS;bi++){bandLevels.push(0);bandTargets.push(0);}
-  eqGroups.forEach(function(group){
-    var bars=group.children,count=bars.length;
-    for(var i=0;i<count;i++)barItems.push({el:bars[i],ratio:(i+.5)/count});
+  /* Hiệu ứng sóng dải lụa (flowing waveform ribbon) vẽ bằng canvas:
+     3 lớp sóng cong mượt chồng nhau, gradient vàng sang đỏ, lớp sau mờ
+     trong suốt, lớp trước sáng rõ kèm phát sáng nhẹ, hai đầu dải thon
+     lại nên trông như dải lụa đang bay, không khung/nền/viền. Biên độ
+     theo năng lượng nhạc thật từ analyser: bass làm sóng dâng, trung
+     làm sóng cong thêm, cao thêm gợn nhỏ và độ sáng; pha trôi liên tục
+     nên nhạc mạnh sóng dâng cao lượn nhanh, đoạn lặng sóng hạ thấp lượn
+     nhẹ. Mọi canvas (hero khổ lớn, panel, nút Nhạc, dòng bài đang phát)
+     vẽ trong cùng một vòng requestAnimationFrame từ cùng một trạng thái
+     năng lượng + pha nên lượn cùng nhịp. Năng lượng, độ mờ và tốc độ
+     pha đều nội suy mũ (lên vừa, xuống chậm) nên không giật; tạm dừng
+     thì sóng hạ dần về đường lượn rất thấp, pha chậm dần rồi đứng yên
+     mờ, chưa phát nhạc thì sóng nghỉ mờ. */
+  var waveItems=[];
+  waveCanvases.forEach(function(el){
+    var ctx=null;
+    try{ctx=el.getContext("2d");}catch(e){}
+    if(ctx)waveItems.push({el:el,ctx:ctx,light:el.getAttribute("data-wave")==="light"});
   });
-  function applyLevels(){
-    barItems.forEach(function(bar){
-      var pos=bar.ratio*(EQ_BANDS-1);
-      var lo=Math.floor(pos),hi=Math.min(EQ_BANDS-1,lo+1),frac=pos-lo;
-      var level=bandLevels[lo]+(bandLevels[hi]-bandLevels[lo])*frac;
-      var scale=EQ_REST+level*(EQ_MAX-EQ_REST);
-      bar.el.style.transform="scaleY("+scale.toFixed(3)+")";
-    });
-  }
-  function setBars(scale){
-    var level=Math.max(0,Math.min(1,(scale-EQ_REST)/(EQ_MAX-EQ_REST)));
-    for(var i=0;i<EQ_BANDS;i++)bandLevels[i]=level;
-    applyLevels();
+  var energy={bass:0,mid:0,high:0,level:0};
+  var energyTarget={bass:0,mid:0,high:0,level:0};
+  var wavePhase=0,waveSpeed=0,waveFade=.6,lastFrameTime=0;
+  var WAVE_LAYERS=[
+    {cycles:1.05,offset:2.15,amp:.76,alpha:.18,thick:.20},
+    {cycles:1.38,offset:.95,amp:.90,alpha:.27,thick:.15},
+    {cycles:1.72,offset:0,amp:1,alpha:.42,thick:.11}
+  ];
+  function clamp01(x){return x<0?0:(x>1?1:x);}
+  function bandEnergy(loHz,hiHz,binHz){
+    var lo=Math.max(1,Math.floor(loHz/binHz));
+    var hi=Math.min(freqData.length-1,Math.ceil(hiHz/binHz));
+    if(hi<lo)hi=lo;
+    var sum=0;
+    for(var bin=lo;bin<=hi;bin++){
+      var v=(freqData[bin]||0)/255;
+      sum+=v*v;
+    }
+    return Math.sqrt(sum/(hi-lo+1));
   }
   function computeTargets(now){
-    var b,ratio;
     if(analyser&&isPlaying()){
       analyser.getByteFrequencyData(freqData);
       var binHz=(audioCtx&&audioCtx.sampleRate?audioCtx.sampleRate:48000)/analyser.fftSize;
-      var logMin=Math.log(45),logRange=Math.log(11000)-logMin;
-      var raw=[];
-      for(b=0;b<EQ_BANDS;b++){
-        ratio=(b+.5)/EQ_BANDS;
-        var binLow=Math.max(1,Math.floor(Math.exp(logMin+logRange*b/EQ_BANDS)/binHz));
-        var binHigh=Math.min(freqData.length-1,
-          Math.ceil(Math.exp(logMin+logRange*(b+1)/EQ_BANDS)/binHz));
-        if(binHigh<binLow)binHigh=binLow;
-        var sum=0;
-        for(var bin=binLow;bin<=binHigh;bin++){
-          var v=(freqData[bin]||0)/255;
-          sum+=v*v;
-        }
-        var rms=Math.sqrt(sum/(binHigh-binLow+1));
-        /* Bù dải cao + nén mềm: cột cao dần đều, không dính trần. */
-        var x=rms*(.78+.55*ratio)*1.05;
-        raw.push(Math.pow(1-Math.exp(-1.55*x),1.1));
-      }
-      /* Mượt theo chiều ngang: không cột nào vọt lên một mình. */
-      for(b=0;b<EQ_BANDS;b++){
-        var prev=raw[Math.max(0,b-1)],next=raw[Math.min(EQ_BANDS-1,b+1)];
-        bandTargets[b]=.22*prev+.56*raw[b]+.22*next;
-      }
+      /* Nén mềm từng dải: bass vốn mạnh, cao vốn yếu nên bù dần đều. */
+      energyTarget.bass=1-Math.exp(-2.3*bandEnergy(45,190,binHz));
+      energyTarget.mid=1-Math.exp(-2.8*bandEnergy(190,2200,binHz));
+      energyTarget.high=1-Math.exp(-3.6*bandEnergy(2200,11000,binHz));
     }else if(isPlaying()){
       /* Không có analyser (mở từ file:// hoặc trình duyệt không hỗ trợ):
-         sóng sin lan đều qua các cột, cùng nhịp với bản thật. */
+         biên độ mô phỏng bằng sóng sin chậm chồng nhau, dâng hạ mượt
+         như một bản nhạc thật thay vì nhảy theo nhịp cứng. */
       var t=now/1000;
-      for(b=0;b<EQ_BANDS;b++){
-        var wave=.4+.3*Math.sin(t*2.4-b*.52)+.17*Math.sin(t*3.6-b*1.02+1.3);
-        bandTargets[b]=Math.max(.06,Math.min(.92,wave));
-      }
+      energyTarget.bass=clamp01(.56+.30*Math.sin(t*2.05)+.12*Math.sin(t*5.1+1.1));
+      energyTarget.mid=clamp01(.50+.28*Math.sin(t*1.37+2)+.10*Math.sin(t*3.9+.4));
+      energyTarget.high=clamp01(.42+.26*Math.sin(t*2.9+.6)+.08*Math.sin(t*6.3));
     }else{
-      for(b=0;b<EQ_BANDS;b++)bandTargets[b]=0;
+      energyTarget.bass=energyTarget.mid=energyTarget.high=0;
     }
+    energyTarget.level=clamp01(.52*energyTarget.bass+.34*energyTarget.mid+.20*energyTarget.high);
+  }
+  function waveShape(u,layer,shift){
+    var a=6.2832*layer.cycles*u-wavePhase+layer.offset+shift;
+    return Math.sin(a)*.74
+      +Math.sin(a*1.93+1.35+wavePhase*.35)*.26*(.4+.6*energy.mid)
+      +Math.sin(28.9*u-wavePhase*1.7+layer.offset*2)*.10*energy.high;
+  }
+  function drawWave(item){
+    var el=item.el,ctx=item.ctx;
+    var w=el.clientWidth,h=el.clientHeight;
+    if(!w||!h)return;
+    var dpr=Math.min(2,window.devicePixelRatio||1);
+    var pw=Math.round(w*dpr),ph=Math.round(h*dpr);
+    if(el.width!==pw||el.height!==ph){el.width=pw;el.height=ph;}
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+    var cy=h/2;
+    var amp=h*.34*(.30+.70*Math.pow(energy.level,.85));
+    var steps=Math.max(36,Math.min(150,Math.round(w/3)));
+    var grad=ctx.createLinearGradient(0,0,w,0);
+    if(item.light){
+      grad.addColorStop(0,"#ffd968");grad.addColorStop(.55,"#fff3d6");grad.addColorStop(1,"#ffc9a3");
+    }else{
+      grad.addColorStop(0,"#d99a06");grad.addColorStop(.5,"#e86a17");grad.addColorStop(1,"#b30f27");
+    }
+    WAVE_LAYERS.forEach(function(layer,li){
+      var top=[],bot=[],i,u,env,thick,base;
+      for(i=0;i<=steps;i++){
+        u=i/steps;
+        env=Math.pow(Math.sin(Math.PI*u),.6);
+        thick=h*layer.thick*(.3+.7*energy.level)*env;
+        base=env*amp*layer.amp;
+        top.push([u*w,cy+base*waveShape(u,layer,0)-thick/2]);
+        bot.push([u*w,cy+base*waveShape(u,layer,1.15)+thick/2]);
+      }
+      ctx.beginPath();
+      ctx.moveTo(top[0][0],top[0][1]);
+      for(i=1;i<=steps;i++)ctx.lineTo(top[i][0],top[i][1]);
+      for(i=steps;i>=0;i--)ctx.lineTo(bot[i][0],bot[i][1]);
+      ctx.closePath();
+      ctx.globalAlpha=layer.alpha*waveFade;
+      ctx.fillStyle=grad;
+      ctx.fill();
+      if(li===WAVE_LAYERS.length-1){
+        /* Mép trên của lớp trước: nét sáng rõ, phát sáng nhẹ theo dải cao. */
+        var edge=ctx.createLinearGradient(0,0,w,0);
+        if(item.light){
+          edge.addColorStop(0,"#ffe9a8");edge.addColorStop(1,"#ffffff");
+        }else{
+          edge.addColorStop(0,"#f0b90b");edge.addColorStop(.55,"#e4571e");edge.addColorStop(1,"#c81e33");
+        }
+        ctx.beginPath();
+        ctx.moveTo(top[0][0],top[0][1]);
+        for(i=1;i<=steps;i++)ctx.lineTo(top[i][0],top[i][1]);
+        ctx.globalAlpha=(.55+.45*energy.level)*waveFade;
+        ctx.strokeStyle=edge;
+        ctx.lineWidth=Math.max(1.4,Math.min(3.2,h*.055));
+        ctx.lineJoin="round";ctx.lineCap="round";
+        ctx.shadowBlur=(3+9*energy.high+5*energy.level)*waveFade;
+        ctx.shadowColor=item.light?"rgba(255,222,150,.85)":"rgba(216,64,32,.55)";
+        ctx.stroke();
+        ctx.shadowBlur=0;
+      }
+    });
+    ctx.globalAlpha=1;
+  }
+  function drawAllWaves(){waveItems.forEach(drawWave);}
+  function smoothToward(cur,target,dt,tauUp,tauDown){
+    var tau=target>cur?tauUp:tauDown;
+    cur+=(target-cur)*(1-Math.exp(-dt/tau));
+    return Math.abs(target-cur)<.0015?target:cur;
   }
   function drawVisual(now){
     rafId=0;
@@ -3857,16 +3905,16 @@ renderAdvQuizSetup();
     var dt=lastFrameTime?Math.min(.05,(now-lastFrameTime)/1000):.016;
     lastFrameTime=now;
     computeTargets(now);
-    var playing=isPlaying(),settled=true;
-    for(var b=0;b<EQ_BANDS;b++){
-      var target=bandTargets[b],level=bandLevels[b];
-      var tau=target>level?.055:(playing?.17:.26);
-      level+=(target-level)*(1-Math.exp(-dt/tau));
-      if(Math.abs(target-level)<.0015)level=target;
-      bandLevels[b]=level;
-      if(level>.004)settled=false;
-    }
-    applyLevels();
+    energy.bass=smoothToward(energy.bass,energyTarget.bass,dt,.16,.5);
+    energy.mid=smoothToward(energy.mid,energyTarget.mid,dt,.16,.5);
+    energy.high=smoothToward(energy.high,energyTarget.high,dt,.13,.42);
+    energy.level=smoothToward(energy.level,energyTarget.level,dt,.18,.55);
+    var playing=isPlaying();
+    waveFade=smoothToward(waveFade,playing?1:.6,dt,.35,.35);
+    waveSpeed=smoothToward(waveSpeed,playing?.85+1.35*energy.level:0,dt,.6,.6);
+    wavePhase+=waveSpeed*dt;
+    drawAllWaves();
+    var settled=!playing&&energy.level<.004&&waveSpeed<.02&&Math.abs(waveFade-.6)<.01;
     if(playing||!settled){
       rafId=requestAnimationFrame(drawVisual);
     }else{
@@ -3874,16 +3922,28 @@ renderAdvQuizSetup();
     }
   }
   function startVisual(){
-    if(reducedMotion){setBars(isPlaying()?.55:EQ_REST);return;}
+    if(reducedMotion){
+      /* Giảm chuyển động: một khung sóng tĩnh, dâng nhẹ khi đang phát,
+         nghỉ mờ khi dừng, không vòng lặp animation. */
+      var playing=isPlaying();
+      energy.bass=playing?.55:0;energy.mid=playing?.45:0;
+      energy.high=playing?.3:0;energy.level=playing?.5:0;
+      waveFade=playing?1:.6;wavePhase=.8;waveSpeed=0;
+      drawAllWaves();
+      return;
+    }
     if(rafId)return;
     lastFrameTime=0;
     rafId=requestAnimationFrame(drawVisual);
   }
   function stopVisual(){
-    /* Không khựng cột: để vòng vẽ chạy tiếp, cột tự hạ đều về mức nghỉ
-       rồi vòng vẽ tự dừng khi đã yên. */
+    /* Không khựng sóng: để vòng vẽ chạy tiếp, biên độ hạ dần và pha
+       chậm dần tới đứng yên mờ rồi vòng vẽ tự dừng. */
     startVisual();
   }
+  window.addEventListener("resize",function(){
+    if(reducedMotion)drawAllWaves();else startVisual();
+  });
   function setupAnalyser(){
     if(analyser||analyserFailed||reducedMotion)return;
     /* Mở trang trực tiếp từ file trên máy (file://): đưa audio qua WebAudio
